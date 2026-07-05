@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<!-- saved from url=(0056)file:///C:/Users/tinbu/Downloads/kouninjoho_index_2.html -->
+<html lang="ja"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  
+  <title>高認 情報Ⅰ：最短合格ルート</title>
+  <style>
+    :root {
+      --primary:       #0891B2;
+      --primary-dark:  #0E7490;
+      --primary-light: #CFFAFE;
+      --primary-pale:  #ECFEFF;
+      --teal:    #0F6E56;
+      --purple:  #7C3AED;
+      --amber:   #F59E0B;
+      --coral:   #0891B2;
+      --gray:    #6B7280;
+      --bg:      #F9FAFB;
+      --ok:      #10B981;
+      --review:  #F59E0B;
+      --alert:   #EF4444;
+    }
+    * { box-sizing: border-box; }
+    body { font-family: 'Hiragino Sans','Yu Gothic','游ゴシック',sans-serif; background: var(--bg); margin: 0; padding: 0; font-size: 14px; line-height: 1.7; color: #1F2937; }
+
+    /* ── ヒーロー ── */
+    .hero {
+      background: linear-gradient(135deg, var(--coral) 0%, #c0392b 100%);
+      color: #fff;
+      padding: 40px 20px 36px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(circle at 20% 30%, rgba(241,196,15,.15) 0%, transparent 40%),
+                        radial-gradient(circle at 80% 70%, rgba(255,255,255,.12) 0%, transparent 40%);
+      pointer-events: none;
+    }
+    .hero h1 { font-size: 1.9em; margin: 0 0 8px; font-weight: bold; letter-spacing: 2px; position: relative; }
+    .hero .sub { font-size: .95em; opacity: .95; position: relative; }
+    .hero .badge {
+      display: inline-block; background: #f1c40f; color: #3a2a00;
+      padding: 6px 18px; border-radius: 999px; font-size: .92em;
+      font-weight: bold; margin-top: 12px; position: relative;
+      box-shadow: 0 2px 8px rgba(0,0,0,.2);
+    }
+
+    .container { max-width: 1050px; margin: 24px auto; padding: 0 20px; }
+
+    /* ── 合格ガイド ── */
+    .pass-guide {
+      background: #fff5e6;
+      border: 2px solid var(--amber);
+      border-radius: 8px;
+      padding: 16px 22px;
+      margin-bottom: 24px;
+    }
+    .pass-guide-title {
+      color: var(--amber);
+      font-weight: bold;
+      font-size: 1.05em;
+      margin-bottom: 8px;
+    }
+    .pass-guide p { margin: 4px 0; font-size: .92em; }
+    .pass-guide .highlight {
+      background: #fff9e0;
+      padding: 8px 12px;
+      border-left: 4px solid var(--amber);
+      margin-top: 10px;
+      font-size: .9em;
+    }
+
+    /* ── 凡例 ── */
+    .legend { background: #fff; border: 1.5px solid #ddd; border-radius: 8px; padding: 12px 18px; margin-bottom: 16px; display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+    .legend-title { font-weight: bold; color: #444; font-size: .9em; }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; font-size: .85em; }
+    .legend-badge { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; font-weight: bold; font-size: .9em; }
+    .legend-badge.a { background: var(--ok); }
+    .legend-badge.b { background: var(--review); }
+    .legend-badge.c { background: var(--alert); }
+    .reset-btn { margin-left: auto; background: #ecf0f1; color: #555; border: 1px solid #ccc; padding: 5px 12px; border-radius: 20px; font-size: .82em; cursor: pointer; font-family: inherit; font-weight: bold; }
+    .reset-btn:hover { background: #d5dbdb; }
+
+    /* ── 統計サマリー ── */
+    .summary { background: #fff; border: 2px solid var(--coral); border-radius: 12px; padding: 14px 20px; margin-bottom: 24px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: center; }
+    .sum-item { display: flex; align-items: center; gap: 6px; padding: 5px 12px; background: #f8f9fa; border-radius: 20px; font-weight: bold; font-size: .9em; }
+    .sum-label { color: #666; font-size: .88em; font-weight: normal; }
+    .sum-num { font-size: 1.15em; }
+    .sum-num.a { color: var(--ok); }
+    .sum-num.b { color: var(--review); }
+    .sum-num.c { color: var(--alert); }
+    .sum-num.none { color: #999; }
+    .progress-bar-wrap {
+      width: 100%;
+      margin-top: 6px;
+      background: #ecf0f1;
+      border-radius: 999px;
+      height: 14px;
+      overflow: hidden;
+      position: relative;
+    }
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--ok), #2ecc71);
+      transition: width .4s;
+      width: 0%;
+    }
+    .progress-text {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      text-align: center;
+      font-size: .82em;
+      font-weight: bold;
+      color: #333;
+      line-height: 14px;
+    }
+
+    /* ── ルート見出し ── */
+    .route-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 28px 0 14px;
+      padding-left: 4px;
+    }
+    .route-header .badge-route {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--coral);
+      color: #fff;
+      font-weight: bold;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: .85em;
+      letter-spacing: 1px;
+    }
+    .route-header .route-title {
+      font-size: 1.15em;
+      font-weight: bold;
+      color: #222;
+    }
+    .route-header .route-sub {
+      font-size: .85em;
+      color: #888;
+    }
+
+    /* ── 単元カード（番号付き） ── */
+    .unit-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 12px;
+    }
+    .unit-card {
+      background: #fff;
+      border: 1.5px solid #e0e4eb;
+      border-radius: 8px;
+      padding: 16px 18px 14px;
+      transition: .2s;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    .unit-card:hover {
+      border-color: var(--coral);
+      box-shadow: 0 4px 12px rgba(153,60,29,.15);
+    }
+    .unit-card-link { text-decoration: none; color: #222; flex: 1; display: block; }
+    .unit-card-head {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+    }
+    .unit-no {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px; height: 36px;
+      background: var(--coral);
+      color: #fff;
+      border-radius: 50%;
+      font-weight: bold;
+      font-size: 1.1em;
+      flex-shrink: 0;
+    }
+    .unit-title { font-size: 1.05em; font-weight: bold; color: #222; margin: 0; }
+    .unit-desc {
+      font-size: .85em;
+      color: #555;
+      margin: 6px 0 8px;
+      line-height: 1.7;
+    }
+    .unit-meta {
+      display: flex; gap: 10px; margin-top: 4px;
+      font-size: .78em; color: #888; flex-wrap: wrap;
+    }
+    .unit-meta .tag-fig {
+      background: #fff5e6;
+      color: var(--amber);
+      border: 1px solid var(--amber);
+      padding: 1px 8px;
+      border-radius: 3px;
+      font-weight: bold;
+    }
+
+    /* ── A/B/Cチェック ── */
+    .self-check { display: flex; gap: 4px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #ddd; align-items: center; }
+    .self-check-label { font-size: .75em; color: #888; font-weight: bold; margin-right: 4px; }
+    .grade-btn { flex: 1; padding: 6px 8px; border: 2px solid #ddd; background: #fff; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: .78em; font-weight: bold; color: #888; transition: .15s; text-align: center; }
+    .grade-btn:hover { background: #f8f9fa; border-color: #aaa; }
+    .grade-btn .g-big { display: block; font-size: 1.2em; margin-bottom: 1px; }
+    .grade-btn.selected.grade-A { background: var(--ok); color: #fff; border-color: var(--ok); box-shadow: 0 2px 6px rgba(39,174,96,.4); }
+    .grade-btn.selected.grade-B { background: var(--review); color: #fff; border-color: var(--review); box-shadow: 0 2px 6px rgba(243,156,18,.4); }
+    .grade-btn.selected.grade-C { background: var(--alert); color: #fff; border-color: var(--alert); box-shadow: 0 2px 6px rgba(192,57,43,.4); }
+
+    .unit-card.mark-A { border-left: 5px solid var(--ok); }
+    .unit-card.mark-B { border-left: 5px solid var(--review); }
+    .unit-card.mark-C { border-left: 5px solid var(--alert); }
+
+    /* 準備中 */
+    .unit-card.coming { background: #f5f5f5; border-style: dashed; opacity: .75; }
+    .unit-card.coming:hover { border-color: #ccc; box-shadow: none; }
+    .unit-card.coming .unit-card-link { cursor: not-allowed; color: #999; }
+    .unit-card.coming .unit-no { background: #aaa; }
+    .unit-card.coming .unit-title { color: #999; }
+    .unit-card.coming .self-check { opacity: .3; pointer-events: none; }
+
+    /* ── 応用編リンク ── */
+    .advanced-section {
+      background: #fff;
+      border: 2px solid var(--primary);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-top: 32px;
+    }
+    .advanced-section h2 {
+      color: var(--primary);
+      margin: 0 0 10px;
+      font-size: 1.1em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .advanced-section p { margin: 4px 0; font-size: .9em; }
+    .advanced-link {
+      display: inline-block;
+      background: var(--primary);
+      color: #fff;
+      padding: 8px 18px;
+      border-radius: 6px;
+      text-decoration: none;
+      font-weight: bold;
+      margin-top: 8px;
+      font-size: .9em;
+    }
+    .advanced-link:hover { background: #0d3e6e; }
+
+    /* ── 試験対策 ── */
+    .exam-tips { background: linear-gradient(135deg, #fff5f0 0%, #ffe8dc 100%); border: 2px solid var(--coral); border-radius: 12px; padding: 20px 24px; margin-top: 24px; }
+    .exam-tips h2 { color: var(--coral); margin: 0 0 10px; font-size: 1.15em; }
+    .exam-tips ul { margin: 0; padding-left: 20px; font-size: .92em; }
+    .exam-tips li { margin-bottom: 4px; }
+
+    footer { text-align: center; color: #888; font-size: .82em; padding: 24px 20px 40px; }
+
+    @media (max-width: 640px) {
+      .hero h1 { font-size: 1.4em; }
+      .unit-grid { grid-template-columns: 1fr; }
+      .legend { flex-direction: column; align-items: flex-start; }
+      .reset-btn { margin-left: 0; margin-top: 6px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══ ヒーロー ══ -->
+<div class="hero">
+  <h1>🎯 高認 情報Ⅰ 最短合格ルート</h1>
+  <div class="sub">全5単元・合格点4割を確実に取る学習プログラム</div>
+  <div class="badge">⭐ この5単元だけで合格できます</div>
+</div>
+
+<div class="container">
+
+  <!-- 合格ガイド -->
+  <div class="pass-guide">
+    <div class="pass-guide-title">📘 高認 情報Ⅰ 合格への道筋</div>
+    <p>高認の情報Ⅰは、<strong>4割の正答で合格</strong>できる試験です。難しい内容を全部覚える必要はありません。</p>
+    <p>下の<strong>5単元</strong>に絞って学習すれば、合格点は確実に取れます。1日1単元、5日間で完走できます。</p>
+    <div class="highlight">
+      💡 <strong>進め方のコツ</strong>：各単元には<strong>🤔つかみ</strong>・<strong>💡覚え方</strong>・<strong>⚠️よくある間違い</strong>のヒントがあります。読むだけでなく、穴埋め練習で実際に語句を選ぶことで記憶に定着します。
+    </div>
+  </div>
+
+  <!-- 凡例 -->
+  <div class="legend">
+    <span class="legend-title">🎓 自己評価の意味：</span>
+    <span class="legend-item">
+      <span class="legend-badge a">A</span>
+      <span>OK（理解できた）</span>
+    </span>
+    <span class="legend-item">
+      <span class="legend-badge b">B</span>
+      <span>復習（もう一度）</span>
+    </span>
+    <span class="legend-item">
+      <span class="legend-badge c">C</span>
+      <span>何度も復習（要集中）</span>
+    </span>
+    <button class="reset-btn" onclick="resetAllGrades()">↺ 評価をリセット</button>
+  </div>
+
+  <!-- 統計サマリー + 進捗バー -->
+  <div class="summary">
+    <div style="width:100%;">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:8px;">
+        <div class="sum-item"><span class="sum-label">📊 合格まで</span></div>
+        <div class="sum-item">A：<span class="sum-num a" id="sum-a">0</span></div>
+        <div class="sum-item">B：<span class="sum-num b" id="sum-b">0</span></div>
+        <div class="sum-item">C：<span class="sum-num c" id="sum-c">0</span></div>
+        <div class="sum-item">未評価：<span class="sum-num none" id="sum-none">5</span></div>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar" id="progressBar" style="width: 0%;"></div>
+        <div class="progress-text" id="progressText">合格達成率：0%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 高認ルート見出し -->
+  <div class="route-header">
+    <span class="badge-route">🎯 高認 合格ルート</span>
+    <div>
+      <div class="route-title">必修5単元</div>
+      <div class="route-sub">この5つだけ。順番通りに進めましょう。</div>
+    </div>
+  </div>
+
+  <!-- 単元カード -->
+  <div class="unit-grid">
+    <!-- ① -->
+    <div class="unit-card" data-unit="k1">
+      <a class="unit-card-link" href="file:///C:/Users/tinbu/Downloads/kouninjoho1.html">
+        <div class="unit-card-head">
+          <span class="unit-no">①</span>
+          <h3 class="unit-title">情報社会と権利</h3>
+        </div>
+        <p class="unit-desc">情報の3特性（残存性・複製性・伝播性）／個人情報・プライバシー／著作権と産業財産権の基礎</p>
+        <div class="unit-meta">
+          <span>📝 穴埋め10か所</span><span>💡 用語14個</span>
+        </div>
+      </a>
+      <div class="self-check">
+        <span class="self-check-label">理解度</span>
+        <button class="grade-btn grade-A" onclick="setGrade(&#39;k1&#39;,&#39;A&#39;)"><span class="g-big">A</span>OK</button>
+        <button class="grade-btn grade-B" onclick="setGrade(&#39;k1&#39;,&#39;B&#39;)"><span class="g-big">B</span>復習</button>
+        <button class="grade-btn grade-C" onclick="setGrade(&#39;k1&#39;,&#39;C&#39;)"><span class="g-big">C</span>何度も</button>
+      </div>
+    </div>
+
+    <!-- ② -->
+    <div class="unit-card" data-unit="k2">
+      <a class="unit-card-link" href="file:///C:/Users/tinbu/Downloads/kouninjoho2.html">
+        <div class="unit-card-head">
+          <span class="unit-no">②</span>
+          <h3 class="unit-title">情報社会の課題</h3>
+        </div>
+        <p class="unit-desc">サイバー犯罪・クラッキング／テクノ不安症・テクノ依存症／デジタルデバイド（情報格差）</p>
+        <div class="unit-meta">
+          <span>📝 穴埋めあり</span><span class="tag-fig">🖼️ 図表入り</span><span>🆕 NEW</span>
+        </div>
+      </a>
+      <div class="self-check">
+        <span class="self-check-label">理解度</span>
+        <button class="grade-btn grade-A" onclick="setGrade(&#39;k2&#39;,&#39;A&#39;)"><span class="g-big">A</span>OK</button>
+        <button class="grade-btn grade-B" onclick="setGrade(&#39;k2&#39;,&#39;B&#39;)"><span class="g-big">B</span>復習</button>
+        <button class="grade-btn grade-C" onclick="setGrade(&#39;k2&#39;,&#39;C&#39;)"><span class="g-big">C</span>何度も</button>
+      </div>
+    </div>
+
+    <!-- ③ -->
+    <div class="unit-card" data-unit="k3">
+      <a class="unit-card-link" href="file:///C:/Users/tinbu/Downloads/kouninjoho3.html">
+        <div class="unit-card-head">
+          <span class="unit-no">③</span>
+          <h3 class="unit-title">メディアと通信</h3>
+        </div>
+        <p class="unit-desc">電子商取引（BtoB/BtoC/CtoC）／SOHO・SNS・RSS・Wiki・VoIP／プル型とプッシュ型</p>
+        <div class="unit-meta">
+          <span>📝 穴埋め9か所</span><span class="tag-fig">🖼️ 図表入り</span><span>💡 用語11個</span>
+        </div>
+      </a>
+      <div class="self-check">
+        <span class="self-check-label">理解度</span>
+        <button class="grade-btn grade-A" onclick="setGrade(&#39;k3&#39;,&#39;A&#39;)"><span class="g-big">A</span>OK</button>
+        <button class="grade-btn grade-B" onclick="setGrade(&#39;k3&#39;,&#39;B&#39;)"><span class="g-big">B</span>復習</button>
+        <button class="grade-btn grade-C" onclick="setGrade(&#39;k3&#39;,&#39;C&#39;)"><span class="g-big">C</span>何度も</button>
+      </div>
+    </div>
+
+    <!-- ④ -->
+    <div class="unit-card" data-unit="k4">
+      <a class="unit-card-link" href="file:///C:/Users/tinbu/Downloads/kouninjoho4.html">
+        <div class="unit-card-head">
+          <span class="unit-no">④</span>
+          <h3 class="unit-title">コンピュータの基礎</h3>
+        </div>
+        <p class="unit-desc">発達史（MARK I・ENIAC・ノイマン型）／5大装置・CPU／2進数の計算／ディジタル化（音・画像・文字）</p>
+        <div class="unit-meta">
+          <span>📝 穴埋め9か所</span><span class="tag-fig">🖼️ SVG図解17個</span><span>💡 用語38個</span>
+        </div>
+      </a>
+      <div class="self-check">
+        <span class="self-check-label">理解度</span>
+        <button class="grade-btn grade-A" onclick="setGrade(&#39;k4&#39;,&#39;A&#39;)"><span class="g-big">A</span>OK</button>
+        <button class="grade-btn grade-B" onclick="setGrade(&#39;k4&#39;,&#39;B&#39;)"><span class="g-big">B</span>復習</button>
+        <button class="grade-btn grade-C" onclick="setGrade(&#39;k4&#39;,&#39;C&#39;)"><span class="g-big">C</span>何度も</button>
+      </div>
+    </div>
+
+    <!-- ⑤ -->
+    <div class="unit-card" data-unit="k5">
+      <a class="unit-card-link" href="file:///C:/Users/tinbu/Downloads/kouninjoho5.html">
+        <div class="unit-card-head">
+          <span class="unit-no">⑤</span>
+          <h3 class="unit-title">問題解決とデータ</h3>
+        </div>
+        <p class="unit-desc">PDCAサイクル／KJ法・ブレーンストーミング／グラフの使い分け／代表値（平均・中央値・最頻値）／相関関係</p>
+        <div class="unit-meta">
+          <span>📝 穴埋め12か所</span><span class="tag-fig">🖼️ 図表入り</span><span>💡 用語25個</span>
+        </div>
+      </a>
+      <div class="self-check">
+        <span class="self-check-label">理解度</span>
+        <button class="grade-btn grade-A" onclick="setGrade(&#39;k5&#39;,&#39;A&#39;)"><span class="g-big">A</span>OK</button>
+        <button class="grade-btn grade-B" onclick="setGrade(&#39;k5&#39;,&#39;B&#39;)"><span class="g-big">B</span>復習</button>
+        <button class="grade-btn grade-C" onclick="setGrade(&#39;k5&#39;,&#39;C&#39;)"><span class="g-big">C</span>何度も</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ 応用編リンク ══ -->
+  <div class="advanced-section">
+    <h2>📚 もっと深く学びたい人へ</h2>
+    <p>高認に合格できる自信がついたら、共通テスト（大学入試）レベルの応用編にチャレンジしてみましょう。</p>
+    <p>コンピュータの仕組みの詳細・プログラミング・データ分析などを扱います。</p>
+    <a href="file:///C:/Users/tinbu/Downloads/joho_index.html" class="advanced-link">📖 共通テスト対応・応用編へ進む →</a>
+  </div>
+
+  <!-- ══ 試験対策 ══ -->
+  <div class="exam-tips">
+    <h2>🎯 高認 情報Ⅰ を確実に突破する3つのコツ</h2>
+    <ul>
+      <li><strong>用語と意味のセットで覚える</strong>：高認の情報Ⅰは、用語の意味を問う問題が中心です。「サイバー犯罪とは何か」「BtoBとBtoCの違いは」など、用語の説明ができれば十分です。</li>
+      <li><strong>穴埋め練習を繰り返す</strong>：読むだけでは記憶に残りません。各単元のチャレンジモードで、最低3回は穴埋めをこなしましょう。タイマーで自分の成長が見えます。</li>
+      <li><strong>身近な例で理解する</strong>：「LINE＝SNS」「メルカリ＝CtoC」など、日常生活で目にするサービスと結びつけると、覚えやすくなります。</li>
+    </ul>
+  </div>
+
+</div><!-- /container -->
+
+<footer>
+  江原予備校 GAMBA教材システム ／ 高認 情報Ⅰ 最短ルート版
+</footer>
+
+<script>
+const STORAGE_KEY = 'kouninJohoGrades';
+
+function loadGrades() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
+  catch(e) { return {}; }
+}
+function saveGrades(g) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(g)); } catch(e) {}
+}
+function setGrade(unitId, grade) {
+  const grades = loadGrades();
+  if (grades[unitId] === grade) delete grades[unitId];
+  else grades[unitId] = grade;
+  saveGrades(grades);
+  renderGrades();
+}
+function renderGrades() {
+  const grades = loadGrades();
+  let countA = 0, countB = 0, countC = 0, countNone = 0;
+  const totalActive = document.querySelectorAll('.unit-card:not(.coming)').length;
+  const totalAll = document.querySelectorAll('.unit-card').length;
+  
+  document.querySelectorAll('.unit-card').forEach(card => {
+    const unitId = card.dataset.unit;
+    const isComing = card.classList.contains('coming');
+    const grade = grades[unitId];
+    
+    card.querySelectorAll('.grade-btn').forEach(btn => btn.classList.remove('selected'));
+    card.classList.remove('mark-A', 'mark-B', 'mark-C');
+    
+    if (grade && !isComing) {
+      const selBtn = card.querySelector('.grade-btn.grade-' + grade);
+      if (selBtn) selBtn.classList.add('selected');
+      card.classList.add('mark-' + grade);
+    }
+    
+    if (!isComing) {
+      if (grade === 'A') countA++;
+      else if (grade === 'B') countB++;
+      else if (grade === 'C') countC++;
+      else countNone++;
+    }
+  });
+  
+  // 準備中のものは未評価としてカウント
+  const comingCount = totalAll - totalActive;
+  countNone += comingCount;
+  
+  document.getElementById('sum-a').textContent = countA;
+  document.getElementById('sum-b').textContent = countB;
+  document.getElementById('sum-c').textContent = countC;
+  document.getElementById('sum-none').textContent = countNone;
+  
+  // 進捗バー：Aが合格、B/Cは半分にカウント
+  const score = countA + (countB * 0.5) + (countC * 0.25);
+  const percent = Math.round((score / totalAll) * 100);
+  document.getElementById('progressBar').style.width = percent + '%';
+  document.getElementById('progressText').textContent = '合格達成率：' + percent + '%';
+}
+function resetAllGrades() {
+  if (!confirm('すべての自己評価をリセットしますか？')) return;
+  try { localStorage.removeItem(STORAGE_KEY); } catch(e) {}
+  renderGrades();
+}
+
+renderGrades();
+</script>
+
+
+
+</body></html>
